@@ -53,42 +53,6 @@ func (t *toolset) register(s *mcp.Server) {
 		Description: "Get the response-time history series for an endpoint over a window (1h, 24h, 7d, 30d).",
 	}, t.responseTimeHistory)
 	mcp.AddTool(s, &mcp.Tool{
-		Name:        "list_suite_statuses",
-		Description: "List all Gatus suites with their current status.",
-	}, t.suiteStatuses)
-	mcp.AddTool(s, &mcp.Tool{
-		Name:        "get_suite_status",
-		Description: "Get the current status of a single Gatus suite by its key.",
-	}, t.suiteStatus)
-	mcp.AddTool(s, &mcp.Tool{
-		Name:        "get_config",
-		Description: "Get the Gatus instance configuration metadata (UI settings, OIDC, etc.).",
-	}, t.config)
-	mcp.AddTool(s, &mcp.Tool{
-		Name:        "get_liveness",
-		Description: "Liveness probe: returns whether the Gatus instance itself is up.",
-	}, t.liveness)
-	mcp.AddTool(s, &mcp.Tool{
-		Name:        "get_health_badge",
-		Description: "Get the health badge for an endpoint as raw SVG markup.",
-	}, t.healthBadge)
-	mcp.AddTool(s, &mcp.Tool{
-		Name:        "get_health_badge_shields",
-		Description: "Get the health badge for an endpoint in shields.io JSON endpoint format.",
-	}, t.healthBadgeShields)
-	mcp.AddTool(s, &mcp.Tool{
-		Name:        "get_uptime_badge",
-		Description: "Get the uptime badge for an endpoint over a window (1h, 24h, 7d, 30d) as raw SVG markup.",
-	}, t.uptimeBadge)
-	mcp.AddTool(s, &mcp.Tool{
-		Name:        "get_response_time_badge",
-		Description: "Get the response-time badge for an endpoint over a window (1h, 24h, 7d, 30d) as raw SVG markup.",
-	}, t.responseTimeBadge)
-	mcp.AddTool(s, &mcp.Tool{
-		Name:        "get_response_time_chart",
-		Description: "Get the response-time chart for an endpoint over a window (1h, 24h, 7d, 30d) as raw SVG markup.",
-	}, t.responseTimeChart)
-	mcp.AddTool(s, &mcp.Tool{
 		Name: "submit_external_result",
 		Description: "Submit a result for an endpoint configured as 'external' in Gatus. Requires " +
 			"GATUS_TOKEN to be set. This is the only tool that mutates Gatus state.",

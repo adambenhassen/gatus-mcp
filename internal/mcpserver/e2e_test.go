@@ -49,8 +49,8 @@ func TestE2ELiveGatus(t *testing.T) {
 	if err != nil {
 		t.Fatalf("list tools: %v", err)
 	}
-	if len(tools.Tools) != 16 {
-		t.Errorf("got %d tools, want 16", len(tools.Tools))
+	if len(tools.Tools) != 7 {
+		t.Errorf("got %d tools, want 7", len(tools.Tools))
 	}
 
 	summary := callStruct[summaryOutput](ctx, t, session, "get_health_summary", map[string]any{})
@@ -67,14 +67,6 @@ func TestE2ELiveGatus(t *testing.T) {
 		t.Errorf("list returned %d endpoints, summary reported %d", len(list.Result), summary.Total)
 	}
 
-	// liveness returns a dynamic object; just assert the call succeeds and is non-error.
-	res, err := session.CallTool(ctx, &mcp.CallToolParams{Name: "get_liveness", Arguments: map[string]any{}})
-	if err != nil {
-		t.Fatalf("call get_liveness: %v", err)
-	}
-	if res.IsError {
-		t.Fatalf("get_liveness returned a tool error: %v", res.Content)
-	}
 }
 
 // callStruct calls a tool and decodes its structured output into T.

@@ -19,7 +19,7 @@ import (
 type emptyInput struct{}
 
 // allowedDurations is the single source of truth for the duration windows Gatus
-// accepts on the uptime, response-time, badge and chart endpoints.
+// accepts on the uptime and response-time endpoints.
 var allowedDurations = []string{"1h", "24h", "7d", "30d"}
 
 // trimmedEndpoint is the reduced view of a Gatus endpoint returned by the summary
@@ -240,8 +240,8 @@ func (t *toolset) endpointHistory(ctx context.Context, _ *mcp.CallToolRequest, i
 
 // --- New tools: full Gatus API coverage ---
 
-// metricInput is shared by the duration-windowed tools: raw uptime/response-time,
-// response-time history, and the badge/chart tools.
+// metricInput is shared by the duration-windowed tools: raw uptime/response-time
+// and response-time history.
 type metricInput struct {
 	Key      string `json:"key"      jsonschema:"the Gatus endpoint key, e.g. infra_planka"`
 	Duration string `json:"duration" jsonschema:"window: one of 1h, 24h, 7d, 30d"`
@@ -296,117 +296,6 @@ func (t *toolset) responseTimeHistory(ctx context.Context, _ *mcp.CallToolReques
 		return nil, nil, err
 	}
 	out, err := t.passthrough(ctx, endpointPath(in.Key, "response-times", in.Duration, "history"))
-	if err != nil {
-		return nil, nil, err
-	}
-	return nil, out, nil
-}
-
-// svgInput is the input for badge/chart tools that take only a key.
-type svgInput struct {
-	Key string `json:"key" jsonschema:"the Gatus endpoint key, e.g. infra_planka"`
-}
-
-// svgOutput carries raw SVG markup returned by Gatus badge and chart endpoints.
-type svgOutput struct {
-	Key      string `json:"key"`
-	Duration string `json:"duration,omitempty"`
-	SVG      string `json:"svg"`
-}
-
-func (t *toolset) svg(ctx context.Context, key, duration, path string) (svgOutput, error) {
-	if err := requireKey(key); err != nil {
-		return svgOutput{}, err
-	}
-	if duration != "" {
-		if err := validateDuration(duration); err != nil {
-			return svgOutput{}, err
-		}
-	}
-	body, err := t.client.GetText(ctx, path)
-	if err != nil {
-		return svgOutput{}, err
-	}
-	return svgOutput{Key: key, Duration: duration, SVG: body}, nil
-}
-
-func (t *toolset) healthBadge(ctx context.Context, _ *mcp.CallToolRequest, in svgInput) (*mcp.CallToolResult, svgOutput, error) {
-	out, err := t.svg(ctx, in.Key, "", endpointPath(in.Key, "health", "badge.svg"))
-	if err != nil {
-		return nil, svgOutput{}, err
-	}
-	return nil, out, nil
-}
-
-func (t *toolset) uptimeBadge(ctx context.Context, _ *mcp.CallToolRequest, in metricInput) (*mcp.CallToolResult, svgOutput, error) {
-	out, err := t.svg(ctx, in.Key, in.Duration, endpointPath(in.Key, "uptimes", in.Duration, "badge.svg"))
-	if err != nil {
-		return nil, svgOutput{}, err
-	}
-	return nil, out, nil
-}
-
-func (t *toolset) responseTimeBadge(ctx context.Context, _ *mcp.CallToolRequest, in metricInput) (*mcp.CallToolResult, svgOutput, error) {
-	out, err := t.svg(ctx, in.Key, in.Duration, endpointPath(in.Key, "response-times", in.Duration, "badge.svg"))
-	if err != nil {
-		return nil, svgOutput{}, err
-	}
-	return nil, out, nil
-}
-
-func (t *toolset) responseTimeChart(ctx context.Context, _ *mcp.CallToolRequest, in metricInput) (*mcp.CallToolResult, svgOutput, error) {
-	out, err := t.svg(ctx, in.Key, in.Duration, endpointPath(in.Key, "response-times", in.Duration, "chart.svg"))
-	if err != nil {
-		return nil, svgOutput{}, err
-	}
-	return nil, out, nil
-}
-
-func (t *toolset) healthBadgeShields(ctx context.Context, _ *mcp.CallToolRequest, in svgInput) (*mcp.CallToolResult, any, error) {
-	if err := requireKey(in.Key); err != nil {
-		return nil, nil, err
-	}
-	out, err := t.passthrough(ctx, endpointPath(in.Key, "health", "badge.shields"))
-	if err != nil {
-		return nil, nil, err
-	}
-	return nil, out, nil
-}
-
-// suiteInput is the input for get_suite_status.
-type suiteInput struct {
-	Key string `json:"key" jsonschema:"the Gatus suite key"`
-}
-
-func (t *toolset) suiteStatuses(ctx context.Context, _ *mcp.CallToolRequest, _ emptyInput) (*mcp.CallToolResult, any, error) {
-	out, err := t.passthrough(ctx, "/api/v1/suites/statuses")
-	if err != nil {
-		return nil, nil, err
-	}
-	return nil, out, nil
-}
-
-func (t *toolset) suiteStatus(ctx context.Context, _ *mcp.CallToolRequest, in suiteInput) (*mcp.CallToolResult, any, error) {
-	if err := requireKey(in.Key); err != nil {
-		return nil, nil, err
-	}
-	out, err := t.passthrough(ctx, "/api/v1/suites/"+url.PathEscape(in.Key)+"/statuses")
-	if err != nil {
-		return nil, nil, err
-	}
-	return nil, out, nil
-}
-
-func (t *toolset) config(ctx context.Context, _ *mcp.CallToolRequest, _ emptyInput) (*mcp.CallToolResult, any, error) {
-	out, err := t.passthrough(ctx, "/api/v1/config")
-	if err != nil {
-		return nil, nil, err
-	}
-	return nil, out, nil
-}
-
-func (t *toolset) liveness(ctx context.Context, _ *mcp.CallToolRequest, _ emptyInput) (*mcp.CallToolResult, any, error) {
-	out, err := t.passthrough(ctx, "/health")
 	if err != nil {
 		return nil, nil, err
 	}

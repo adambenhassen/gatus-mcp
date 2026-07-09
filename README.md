@@ -26,14 +26,11 @@ pushes results for endpoints Gatus is configured to treat as external.
 | `get_endpoint_uptime` | Uptime ratio over a window. |
 | `get_endpoint_response_time` | Average response time (ms) over a window. |
 | `get_response_time_history` | Response-time history series over a window. |
-| `list_suite_statuses` / `get_suite_status` | Gatus suite statuses. |
-| `get_config` | Gatus instance configuration metadata. |
-| `get_liveness` | Whether the Gatus instance itself is up. |
-| `get_health_badge` / `get_health_badge_shields` | Health badge as SVG / shields.io JSON. |
-| `get_uptime_badge` / `get_response_time_badge` / `get_response_time_chart` | Badge & chart SVGs. |
 | `submit_external_result` | Submit a result for an `external` endpoint (write; needs `GATUS_TOKEN`). |
 
 Windowed tools accept a `duration` of `1h`, `24h`, `7d`, or `30d`.
+
+The server also exposes `GET /health` (`{"status":"UP"}`) for docker/k8s liveness probes.
 
 ## Configuration
 

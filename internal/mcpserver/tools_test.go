@@ -51,16 +51,7 @@ func mockServer(t *testing.T) *httptest.Server {
 	mux.HandleFunc("/api/v1/endpoints/infra_planka/uptimes/1h", serve("not-a-number"))
 	mux.HandleFunc("/api/v1/endpoints/infra_planka/response-times/24h", serve("42"))
 	mux.HandleFunc("/api/v1/endpoints/infra_planka/response-times/24h/history", serve(`[{"timestamp":"2026-06-14T12:00:00Z","average":42}]`))
-	mux.HandleFunc("/api/v1/endpoints/infra_planka/health/badge.svg", serve("<svg>up</svg>"))
-	mux.HandleFunc("/api/v1/endpoints/infra_planka/health/badge.shields", serve(`{"schemaVersion":1,"label":"health","message":"healthy","color":"green"}`))
-	mux.HandleFunc("/api/v1/endpoints/infra_planka/uptimes/24h/badge.svg", serve("<svg>uptime</svg>"))
-	mux.HandleFunc("/api/v1/endpoints/infra_planka/response-times/24h/badge.svg", serve("<svg>rt</svg>"))
-	mux.HandleFunc("/api/v1/endpoints/infra_planka/response-times/24h/chart.svg", serve("<svg>chart</svg>"))
-	mux.HandleFunc("/api/v1/suites/statuses", serve(`[{"name":"suite1","key":"suite1"}]`))
-	mux.HandleFunc("/api/v1/suites/suite1/statuses", serve(`{"name":"suite1","key":"suite1"}`))
 	mux.HandleFunc("/api/v1/endpoints/ext_ep/external", serve("result submitted"))
-	mux.HandleFunc("/api/v1/config", serve(`{"oidc":false,"authenticated":false}`))
-	mux.HandleFunc("/health", serve(`{"status":"UP"}`))
 
 	srv := httptest.NewServer(mux)
 	t.Cleanup(srv.Close)
@@ -178,9 +169,6 @@ func TestBadDurationRejected(t *testing.T) {
 	if _, _, err := ts.endpointUptime(t.Context(), nil, metricInput{Key: "infra_planka", Duration: "5m"}); err == nil {
 		t.Fatal("expected error for invalid duration")
 	}
-	if _, _, err := ts.uptimeBadge(t.Context(), nil, metricInput{Key: "infra_planka", Duration: "5m"}); err == nil {
-		t.Fatal("expected error for invalid duration on badge")
-	}
 }
 
 func TestResponseTimeHistory(t *testing.T) {
@@ -200,84 +188,6 @@ func TestResponseTimeHistoryValidation(t *testing.T) {
 	if _, _, err := ts.responseTimeHistory(t.Context(), nil, metricInput{Key: "infra_planka", Duration: "5m"}); err == nil {
 		t.Error("expected error for invalid duration")
 	}
-}
-
-func TestBadges(t *testing.T) {
-	ts := mockGatus(t)
-	cases := []struct {
-		name string
-		call func() (svgOutput, error)
-		want string
-	}{
-		{"health", func() (svgOutput, error) {
-			_, o, e := ts.healthBadge(t.Context(), nil, svgInput{Key: "infra_planka"})
-			return o, e
-		}, `{"key":"infra_planka","svg":"<svg>up</svg>"}`},
-		{"uptime", func() (svgOutput, error) {
-			_, o, e := ts.uptimeBadge(t.Context(), nil, metricInput{Key: "infra_planka", Duration: "24h"})
-			return o, e
-		}, `{"key":"infra_planka","duration":"24h","svg":"<svg>uptime</svg>"}`},
-		{"response_time", func() (svgOutput, error) {
-			_, o, e := ts.responseTimeBadge(t.Context(), nil, metricInput{Key: "infra_planka", Duration: "24h"})
-			return o, e
-		}, `{"key":"infra_planka","duration":"24h","svg":"<svg>rt</svg>"}`},
-		{"chart", func() (svgOutput, error) {
-			_, o, e := ts.responseTimeChart(t.Context(), nil, metricInput{Key: "infra_planka", Duration: "24h"})
-			return o, e
-		}, `{"key":"infra_planka","duration":"24h","svg":"<svg>chart</svg>"}`},
-	}
-	for _, tc := range cases {
-		t.Run(tc.name, func(t *testing.T) {
-			out, err := tc.call()
-			if err != nil {
-				t.Fatal(err)
-			}
-			assertJSON(t, out, tc.want)
-		})
-	}
-}
-
-func TestHealthBadgeShields(t *testing.T) {
-	ts := mockGatus(t)
-	_, out, err := ts.healthBadgeShields(t.Context(), nil, svgInput{Key: "infra_planka"})
-	if err != nil {
-		t.Fatal(err)
-	}
-	assertJSON(t, out, `{"schemaVersion":1,"label":"health","message":"healthy","color":"green"}`)
-}
-
-func TestSuites(t *testing.T) {
-	ts := mockGatus(t)
-	_, list, err := ts.suiteStatuses(t.Context(), nil, emptyInput{})
-	if err != nil {
-		t.Fatal(err)
-	}
-	assertJSON(t, list, `[{"name":"suite1","key":"suite1"}]`)
-
-	_, one, err := ts.suiteStatus(t.Context(), nil, suiteInput{Key: "suite1"})
-	if err != nil {
-		t.Fatal(err)
-	}
-	assertJSON(t, one, `{"name":"suite1","key":"suite1"}`)
-
-	if _, _, err := ts.suiteStatus(t.Context(), nil, suiteInput{}); err == nil {
-		t.Fatal("expected error for missing suite key")
-	}
-}
-
-func TestPassthrough(t *testing.T) {
-	ts := mockGatus(t)
-	_, cfg, err := ts.config(t.Context(), nil, emptyInput{})
-	if err != nil {
-		t.Fatal(err)
-	}
-	assertJSON(t, cfg, `{"oidc":false,"authenticated":false}`)
-
-	_, live, err := ts.liveness(t.Context(), nil, emptyInput{})
-	if err != nil {
-		t.Fatal(err)
-	}
-	assertJSON(t, live, `{"status":"UP"}`)
 }
 
 func TestSubmitExternalRequiresToken(t *testing.T) {
@@ -412,15 +322,6 @@ func TestUpstreamErrorsPropagate(t *testing.T) {
 		"endpointUptime":       func() error { _, _, e := ts.endpointUptime(ctx, nil, m); return e },
 		"endpointResponseTime": func() error { _, _, e := ts.endpointResponseTime(ctx, nil, m); return e },
 		"responseTimeHistory":  func() error { _, _, e := ts.responseTimeHistory(ctx, nil, m); return e },
-		"healthBadge":          func() error { _, _, e := ts.healthBadge(ctx, nil, svgInput{Key: "k"}); return e },
-		"uptimeBadge":          func() error { _, _, e := ts.uptimeBadge(ctx, nil, m); return e },
-		"responseTimeBadge":    func() error { _, _, e := ts.responseTimeBadge(ctx, nil, m); return e },
-		"responseTimeChart":    func() error { _, _, e := ts.responseTimeChart(ctx, nil, m); return e },
-		"healthBadgeShields":   func() error { _, _, e := ts.healthBadgeShields(ctx, nil, svgInput{Key: "k"}); return e },
-		"suiteStatuses":        func() error { _, _, e := ts.suiteStatuses(ctx, nil, emptyInput{}); return e },
-		"suiteStatus":          func() error { _, _, e := ts.suiteStatus(ctx, nil, suiteInput{Key: "k"}); return e },
-		"config":               func() error { _, _, e := ts.config(ctx, nil, emptyInput{}); return e },
-		"liveness":             func() error { _, _, e := ts.liveness(ctx, nil, emptyInput{}); return e },
 		"submitExternal":       func() error { _, _, e := ts.submitExternal(ctx, nil, externalInput{Key: "k"}); return e },
 	}
 	for name, call := range calls {

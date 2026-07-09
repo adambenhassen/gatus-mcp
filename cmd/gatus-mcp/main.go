@@ -64,6 +64,13 @@ func run(ctx context.Context) error {
 	mux := http.NewServeMux()
 	mux.Handle("/mcp", handler)
 	mux.Handle("/mcp/", handler)
+	// Liveness probe for docker/k8s: reports this process is up, not Gatus.
+	mux.HandleFunc("/health", func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		if _, err := w.Write([]byte(`{"status":"UP"}`)); err != nil {
+			log.Printf("write health response: %v", err)
+		}
+	})
 
 	addr := net.JoinHostPort(host, port)
 	srv := &http.Server{
