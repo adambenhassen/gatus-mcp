@@ -1,6 +1,6 @@
 # Build a static binary, then ship it on distroless.
 # Builds on the native build platform and cross-compiles to the target arch.
-FROM --platform=$BUILDPLATFORM golang:1.26 AS build
+FROM --platform=$BUILDPLATFORM golang:1.27 AS build
 
 WORKDIR /src
 COPY go.mod go.sum ./
